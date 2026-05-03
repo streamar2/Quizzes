@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F5F0E8;
+    --surface: #FDFAF5;
+    --ink: #1A1612;
+    --ink-2: #5C5448;
+    --accent: #C8440A;
+    --accent-light: #FDEEE6;
+    --correct: #2A7A4B;
+    --correct-bg: #E8F5EE;
+    --wrong: #B83030;
+    --wrong-bg: #FDECEC;
+    --border: #DDD6C8;
+    --radius: 14px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 560px;
+    padding: 40px;
+    box-shadow: 0 2px 40px rgba(26,22,18,0.08);
+  }
+
+  /* Progress */
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .progress-bar {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .progress-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  /* Question */
+  .q-number {
+    font-family: 'DM Serif Display', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--accent);
+    margin-bottom: 10px;
+    letter-spacing: 0.02em;
+  }
+  .q-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: 24px;
+    line-height: 1.35;
+    color: var(--ink);
+    margin-bottom: 28px;
+  }
+
+  /* Options */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    background: var(--surface);
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    font-size: 15px;
+    color: var(--ink);
+    text-align: left;
+    width: 100%;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .option:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent-light);
+    transform: translateX(3px);
+  }
+  .option .letter {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    color: var(--ink-2);
+  }
+  .option:hover:not(:disabled) .letter {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .option.correct {
+    border-color: var(--correct);
+    background: var(--correct-bg);
+  }
+  .option.correct .letter {
+    background: var(--correct);
+    border-color: var(--correct);
+    color: #fff;
+  }
+  .option.wrong {
+    border-color: var(--wrong);
+    background: var(--wrong-bg);
+  }
+  .option.wrong .letter {
+    background: var(--wrong);
+    border-color: var(--wrong);
+    color: #fff;
+  }
+  .option:disabled { cursor: default; transform: none; }
+
+  /* Feedback */
+  .feedback {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 0;
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height 0.3s ease, opacity 0.3s ease, margin 0.3s;
+  }
+  .feedback.show {
+    max-height: 120px;
+    opacity: 1;
+  }
+  .feedback.correct { background: var(--correct-bg); color: var(--correct); }
+  .feedback.wrong   { background: var(--wrong-bg);   color: var(--wrong); }
+
+  /* Next button */
+  .next-btn {
+    margin-top: 24px;
+    width: 100%;
+    padding: 15px;
+    background: var(--ink);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    display: none;
+    letter-spacing: 0.01em;
+  }
+  .next-btn:hover { background: #2e2820; transform: translateY(-1px); }
+  .next-btn.show { display: block; }
+
+  /* Results */
+  .results { text-align: center; }
+  .results-icon {
+    font-size: 52px;
+    margin-bottom: 16px;
+  }
+  .results h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 32px;
+    margin-bottom: 8px;
+  }
+  .results .sub {
+    color: var(--ink-2);
+    font-size: 16px;
+    margin-bottom: 28px;
+  }
+  .score-ring {
+    width: 96px; height: 96px;
+    margin: 0 auto 24px;
+    position: relative;
+  }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring .ring-bg { fill: none; stroke: var(--border); stroke-width: 8; }
+  .score-ring .ring-fill {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s ease;
+  }
+  .score-ring .score-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--ink);
+  }
+  .restart-btn {
+    display: inline-block;
+    padding: 13px 32px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .restart-btn:hover { background: #a33508; }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .quiz-screen { animation: fadeSlide 0.3s ease; }
+</style>
+</head>
+<body>
+<div class="card" id="app"></div>
+
+<script>
+// ─── EDIT YOUR QUESTIONS HERE ────────────────────────────────────────────────
+const QUESTIONS = [
+  {
+    q: "Which planet is closest to the Sun?",
+    options: ["Venus", "Earth", "Mercury", "Mars"],
+    answer: 2,
+    explanation: "Mercury is the innermost planet, orbiting the Sun in just 88 days."
+  },
+  {
+    q: "What is the chemical symbol for water?",
+    options: ["WO", "H₂O", "HO₂", "W"],
+    answer: 1,
+    explanation: "Water is two hydrogen atoms bonded to one oxygen atom — H₂O."
+  },
+  {
+    q: "Who painted the Mona Lisa?",
+    options: ["Michelangelo", "Raphael", "Leonardo da Vinci", "Caravaggio"],
+    answer: 2,
+    explanation: "Leonardo da Vinci painted the Mona Lisa, likely between 1503 and 1519."
+  },
+  {
+    q: "How many sides does a hexagon have?",
+    options: ["5", "7", "8", "6"],
+    answer: 3,
+    explanation: "Hex comes from Greek for six — a hexagon has exactly 6 sides."
+  },
+  {
+    q: "What is the fastest land animal?",
+    options: ["Lion", "Cheetah", "Pronghorn", "Greyhound"],
+    answer: 1,
+    explanation: "The cheetah can reach up to 120 km/h in short bursts."
+  }
+];
+// ─────────────────────────────────────────────────────────────────────────────
+
+const LETTERS = ['A','B','C','D'];
+let current = 0, score = 0, answered = false;
+
+const app = document.getElementById('app');
+
+function renderQuestion() {
+  answered = false;
+  const q = QUESTIONS[current];
+  const pct = (current / QUESTIONS.length) * 100;
+
+  app.innerHTML = `
+    <div class="quiz-screen">
+      <div class="progress-row">
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <span class="progress-label">${current + 1} / ${QUESTIONS.length}</span>
+      </div>
+      <div class="q-number">Question ${current + 1}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="options">
+        ${q.options.map((opt, i) => `
+          <button class="option" data-index="${i}" onclick="choose(${i})">
+            <span class="letter">${LETTERS[i]}</span>
+            ${opt}
+          </button>
+        `).join('')}
+      </div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next-btn" id="nextBtn" onclick="next()">
+        ${current < QUESTIONS.length - 1 ? 'Next question →' : 'See results →'}
+      </button>
+    </div>
+  `;
+}
+
+function choose(index) {
+  if (answered) return;
+  answered = true;
+  const q = QUESTIONS[current];
+  const buttons = document.querySelectorAll('.option');
+  const feedback = document.getElementById('feedback');
+
+  buttons.forEach(btn => btn.disabled = true);
+
+  if (index === q.answer) {
+    score++;
+    buttons[index].classList.add('correct');
+    feedback.className = 'feedback correct show';
+    feedback.innerHTML = `<strong>Correct!</strong> ${q.explanation}`;
+  } else {
+    buttons[index].classList.add('wrong');
+    buttons[q.answer].classList.add('correct');
+    feedback.className = 'feedback wrong show';
+    feedback.innerHTML = `<strong>Not quite.</strong> ${q.explanation}`;
+  }
+
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+function next() {
+  current++;
+  if (current >= QUESTIONS.length) {
+    renderResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+function renderResults() {
+  const pct = Math.round((score / QUESTIONS.length) * 100);
+  const circumference = 2 * Math.PI * 40;
+  const offset = circumference - (pct / 100) * circumference;
+
+  let emoji, headline, sub;
+  if (pct === 100)      { emoji = '🏆'; headline = 'Perfect score!'; sub = 'You got every single one right.'; }
+  else if (pct >= 80)   { emoji = '🎉'; headline = 'Great job!'; sub = 'You really know your stuff.'; }
+  else if (pct >= 60)   { emoji = '👍'; headline = 'Good effort!'; sub = 'A little more study and you\'ll ace it.'; }
+  else                  { emoji = '📚'; headline = 'Keep learning!'; sub = 'Try again — you\'ll improve!'; }
+
+  app.innerHTML = `
+    <div class="quiz-screen results">
+      <div class="results-icon">${emoji}</div>
+      <div class="score-ring">
+        <svg width="96" height="96" viewBox="0 0 96 96">
+          <circle class="ring-bg" cx="48" cy="48" r="40"/>
+          <circle class="ring-fill" cx="48" cy="48" r="40"
+            stroke-dasharray="${circumference}"
+            stroke-dashoffset="${circumference}"
+            id="ringFill"/>
+        </svg>
+        <div class="score-text">${score}/${QUESTIONS.length}</div>
+      </div>
+      <h2>${headline}</h2>
+      <p class="sub">${sub}<br>You scored ${pct}%.</p>
+      <button class="restart-btn" onclick="restart()">Try again</button>
+    </div>
+  `;
+
+  // Animate ring
+  setTimeout(() => {
+    document.getElementById('ringFill').style.strokeDashoffset = offset;
+  }, 100);
+}
+
+function restart() {
+  current = 0; score = 0;
+  renderQuestion();
+}
+
+renderQuestion();
+</script>
+</body>
+</html>
